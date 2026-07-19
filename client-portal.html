@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Dastaq IQ — Client Portal</title>
+<meta name="theme-color" content="#173A78">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<style>
+  :root{
+    --blue:#2455C4; --blue-deep:#173A78; --blue-soft:rgba(36,85,196,0.10);
+    --green:#1C8A5C; --green-soft:rgba(28,138,92,0.12);
+    --orange:#E2831E; --orange-soft:rgba(226,131,30,0.13);
+    --red:#C23B3B; --red-soft:rgba(194,59,59,0.12);
+    --paper:#FFFFFF; --paper-2:#F5F7FB; --paper-3:#EAEEF5;
+    --ink:#23262B; --ink-soft:#5B6472; --ink-faint:#9AA2B1;
+    --line:rgba(35,38,43,0.09); --line-strong:rgba(35,38,43,0.17);
+    --shadow-sm:0 1px 2px rgba(23,58,120,0.05), 0 1px 1px rgba(23,58,120,0.04);
+    --shadow-md:0 6px 20px rgba(23,58,120,0.09), 0 1px 3px rgba(23,58,120,0.06);
+    --sidebar-w:230px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  body{background:var(--paper-2); color:var(--ink); font-family:'Inter',sans-serif; letter-spacing:-0.005em;}
+  h1,h2,h3{font-family:'Fraunces',serif; font-weight:600; letter-spacing:-0.01em;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  svg{display:block;}
+  button{font-family:'Inter',sans-serif; cursor:pointer;}
+
+  /* ===== LAYOUT ===== */
+  .app{display:flex; min-height:100vh;}
+
+  .sidebar{
+    width:var(--sidebar-w); flex-shrink:0; background:linear-gradient(180deg, var(--blue-deep), #10305F);
+    color:#fff; position:fixed; top:0; left:0; bottom:0; z-index:40; padding:22px 14px;
+    display:flex; flex-direction:column; transition:transform 0.25s ease;
+  }
+  .sb-brand{display:flex; align-items:center; gap:10px; padding:6px 8px 22px;}
+  .sb-brand .mark{width:32px; height:32px; border-radius:9px; background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.28); display:flex; align-items:center; justify-content:center; font-family:'IBM Plex Mono',monospace; font-size:10px; font-weight:600; flex-shrink:0;}
+  .sb-brand .txt{font-family:'Fraunces',serif; font-size:16.5px; font-weight:600;}
+  .sb-brand .txt small{display:block; font-family:'IBM Plex Mono',monospace; font-size:8.5px; color:rgba(255,255,255,0.5); text-transform:uppercase; letter-spacing:0.1em; margin-top:1px;}
+
+  .nav-item{
+    display:flex; align-items:center; gap:11px; padding:11px 12px; border-radius:9px; border:none;
+    background:transparent; color:rgba(255,255,255,0.68); font-size:13.5px; font-weight:500; width:100%;
+    text-align:left; margin-bottom:2px; transition:background 0.15s;
+  }
+  .nav-item svg{width:17px; height:17px; flex-shrink:0; opacity:0.85;}
+  .nav-item.active{background:rgba(255,255,255,0.14); color:#fff;}
+  .nav-item:hover{background:rgba(255,255,255,0.08); color:#fff;}
+  .sb-foot{margin-top:auto; padding-top:14px; border-top:1px solid rgba(255,255,255,0.12); font-size:11px; color:rgba(255,255,255,0.45);}
+
+  .main{flex:1; margin-left:var(--sidebar-w); min-width:0;}
+  .topbar{
+    background:var(--paper); border-bottom:1px solid var(--line); padding:16px 28px;
+    display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:30;
+  }
+  .topbar h1{font-size:19px;}
+  .topbar .sub{font-size:12px; color:var(--ink-soft); margin-top:2px; font-weight:400; font-family:'Inter',sans-serif;}
+  .top-right{display:flex; align-items:center; gap:14px;}
+  .bell-wrap{position:relative;}
+  .bell-btn{width:38px; height:38px; border-radius:9px; border:1px solid var(--line-strong); background:var(--paper); display:flex; align-items:center; justify-content:center; position:relative;}
+  .bell-btn svg{width:17px; height:17px; color:var(--ink-soft);}
+  .bell-dot{position:absolute; top:8px; right:8px; width:7px; height:7px; border-radius:50%; background:var(--orange); border:1.5px solid var(--paper);}
+  .notif-panel{
+    position:absolute; top:46px; right:0; width:290px; background:var(--paper); border:1px solid var(--line);
+    border-radius:12px; box-shadow:0 12px 32px rgba(23,58,120,0.16); padding:8px; display:none; z-index:50;
+  }
+  .notif-panel.open{display:block;}
+  .notif-item{display:flex; gap:10px; padding:11px 10px; border-radius:8px;}
+  .notif-item:hover{background:var(--paper-2);}
+  .notif-item .ndot{width:8px; height:8px; border-radius:50%; margin-top:5px; flex-shrink:0;}
+  .notif-item .ntxt{font-size:12.5px; font-weight:500;}
+  .notif-item .ntime{font-size:10.5px; color:var(--ink-faint); margin-top:2px; font-family:'IBM Plex Mono',monospace;}
+
+  .hamburger{display:none; width:36px; height:36px; border-radius:8px; border:1px solid var(--line-strong); background:var(--paper); align-items:center; justify-content:center;}
+  .hamburger svg{width:17px; height:17px;}
+  .sb-overlay{display:none; position:fixed; inset:0; background:rgba(23,58,120,0.35); z-index:35;}
+  .sb-overlay.open{display:block;}
+
+  .content{padding:24px 28px 60px; max-width:920px;}
+  .view{display:none;}
+  .view.active{display:block;}
+
+  /* ===== CARDS / COMPONENTS ===== */
+  .card{background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:22px; margin-bottom:16px; box-shadow:var(--shadow-sm);}
+  .card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;}
+  .card-head-left{display:flex; align-items:center; gap:9px;}
+  .card-head svg{width:16px; height:16px; color:var(--blue);}
+  .card-head .title{font-size:14.5px; font-weight:600;}
+  .eyebrow{font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.09em; text-transform:uppercase; color:var(--ink-faint); font-weight:500;}
+
+  .status-badge{font-size:12px; font-weight:600; padding:5px 13px; border-radius:20px; display:inline-flex; align-items:center; gap:6px;}
+  .status-badge .d{width:6px; height:6px; border-radius:50%;}
+  .status-inprogress{background:var(--orange-soft); color:var(--orange);}
+  .status-pending{background:var(--paper-3); color:var(--ink-soft);}
+  .status-completed{background:var(--green-soft); color:var(--green);}
+
+  .progress-wrap{margin-top:16px;}
+  .progress-top{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:9px;}
+  .progress-num{font-family:'Fraunces',serif; font-size:26px; font-weight:600;}
+  .progress-num small{font-family:'Inter',sans-serif; font-size:13px; font-weight:500; color:var(--ink-soft);}
+  .progress-pct{font-family:'IBM Plex Mono',monospace; font-size:13px; color:var(--blue-deep); font-weight:500;}
+  .progress-bar{height:10px; background:var(--paper-3); border-radius:20px; overflow:hidden;}
+  .progress-bar .fill{height:100%; background:linear-gradient(90deg, var(--blue), #4E7EDB); border-radius:20px; transition:width 0.4s ease;}
+
+  .kv-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:16px;}
+  .kv{background:var(--paper-2); border-radius:10px; padding:12px; text-align:center;}
+  .kv .kvv{font-family:'IBM Plex Mono',monospace; font-size:13px; font-weight:500;}
+  .kv .kvl{font-size:9.5px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.04em; margin-top:3px;}
+
+  .mini-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px;}
+  .mini-card{background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:16px; box-shadow:var(--shadow-sm);}
+  .mini-card .mlbl{font-size:11px; color:var(--ink-soft); font-weight:600; margin-bottom:6px;}
+  .mini-card .mval{font-family:'Fraunces',serif; font-size:19px; font-weight:600;}
+
+  .area-item{display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); font-size:13.5px;}
+  .area-item:last-child{border-bottom:none;}
+  .area-item svg{width:14px; height:14px; flex-shrink:0;}
+  .area-done svg{color:var(--green);}
+  .area-pending svg{color:var(--ink-faint);}
+  .area-item .a-name{flex:1;}
+  .area-item .a-tag{font-size:10.5px; font-weight:600; padding:3px 9px; border-radius:20px;}
+  .tag-done{background:var(--green-soft); color:var(--green);}
+  .tag-pending{background:var(--paper-3); color:var(--ink-soft);}
+
+  .map-panel{position:relative; border:1px solid var(--line); border-radius:12px; overflow:hidden; height:220px; background:
+      linear-gradient(var(--paper-3) 1px, transparent 1px) 0 0/24px 24px,
+      linear-gradient(90deg, var(--paper-3) 1px, transparent 1px) 0 0/24px 24px, var(--paper-2);}
+  .map-panel .tag{position:absolute; top:10px; left:10px; font-family:'IBM Plex Mono',monospace; font-size:9.5px; text-transform:uppercase; background:var(--paper); border:1px solid var(--line); padding:4px 9px; border-radius:20px; color:var(--ink-soft); z-index:2;}
+  canvas{width:100%; display:block;}
+
+  .photo-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:12px;}
+  .photo-card{border:1px solid var(--line); border-radius:11px; overflow:hidden; background:var(--paper);}
+  .photo-thumb{aspect-ratio:4/3; background:linear-gradient(135deg,var(--blue-soft),var(--paper-3)); display:flex; align-items:center; justify-content:center;}
+  .photo-thumb svg{width:26px; height:26px; color:var(--blue); opacity:0.5;}
+  .photo-meta{padding:9px 11px;}
+  .photo-meta .pm-area{font-size:12px; font-weight:600;}
+  .photo-meta .pm-time{font-size:10px; color:var(--ink-faint); font-family:'IBM Plex Mono',monospace; margin-top:2px; display:flex; align-items:center; gap:4px;}
+  .photo-meta .pm-time svg{width:10px; height:10px;}
+
+  .live-map-wrap{position:relative; border-radius:12px; overflow:hidden; border:1px solid var(--line);}
+  #liveMap{height:320px; width:100%; background:var(--paper-3);}
+  #covMap{height:260px; width:100%; background:var(--paper-3);}
+  .live-badge{position:absolute; top:12px; left:12px; z-index:500; background:var(--paper); border-radius:20px; padding:6px 12px 6px 9px; display:flex; align-items:center; gap:7px; box-shadow:var(--shadow-md); font-size:12px; font-weight:600;}
+  .live-badge .ld{width:8px; height:8px; border-radius:50%; background:var(--orange); box-shadow:0 0 0 3px var(--orange-soft); animation:pulse 1.4s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;} 50%{opacity:0.35;}}
+  .live-updated{position:absolute; bottom:12px; left:12px; z-index:500; background:rgba(23,24,21,0.72); color:#fff; font-family:'IBM Plex Mono',monospace; font-size:10.5px; padding:5px 10px; border-radius:20px;}
+  .map-legend{display:flex; gap:16px; margin-top:14px; flex-wrap:wrap;}
+  .map-legend .lg-item{display:flex; align-items:center; gap:7px; font-size:12px; color:var(--ink-soft);}
+  .map-legend .lg-swatch{width:16px; height:4px; border-radius:2px; flex-shrink:0;}
+  .map-legend .lg-dot{width:10px; height:10px; border-radius:50%; flex-shrink:0;}
+
+  .timeline{position:relative; padding-left:22px;}
+  .tl-item{position:relative; padding-bottom:22px;}
+  .tl-item:last-child{padding-bottom:0;}
+  .tl-item::before{content:""; position:absolute; left:-22px; top:3px; width:9px; height:9px; border-radius:50%; background:var(--blue);}
+  .tl-item.tl-done::before{background:var(--green);}
+  .tl-item.tl-future::before{background:var(--paper-3); border:1.5px solid var(--line-strong);}
+  .tl-item::after{content:""; position:absolute; left:-18px; top:14px; bottom:-8px; width:1.5px; background:var(--line-strong);}
+  .tl-item:last-child::after{display:none;}
+  .tl-title{font-size:13.5px; font-weight:600;}
+  .tl-date{font-size:11.5px; color:var(--ink-soft); margin-top:2px; font-family:'IBM Plex Mono',monospace;}
+
+  .btn{padding:13px 20px; border-radius:9px; border:none; font-size:13.5px; font-weight:600; display:inline-flex; align-items:center; gap:8px;}
+  .btn svg{width:15px; height:15px;}
+  .btn-blue{background:var(--blue); color:#fff;}
+  .btn-outline{background:var(--blue-soft); color:var(--blue-deep);}
+  .btn-full{width:100%; justify-content:center; margin-top:12px;}
+
+  .chat-box{display:flex; flex-direction:column; height:420px;}
+  .chat-msgs{flex:1; overflow-y:auto; padding-right:4px; display:flex; flex-direction:column; gap:10px;}
+  .msg{max-width:78%; padding:10px 14px; border-radius:14px; font-size:13.5px; line-height:1.4;}
+  .msg-them{background:var(--paper-2); align-self:flex-start; border-bottom-left-radius:4px;}
+  .msg-me{background:var(--blue); color:#fff; align-self:flex-end; border-bottom-right-radius:4px;}
+  .msg-time{font-size:10px; color:var(--ink-faint); margin-top:3px; font-family:'IBM Plex Mono',monospace;}
+  .chat-input-row{display:flex; gap:8px; margin-top:14px; border-top:1px solid var(--line); padding-top:14px;}
+  .chat-input-row input{flex:1; padding:12px 14px; border:1.5px solid var(--line-strong); border-radius:9px; font-size:13.5px; font-family:'Inter',sans-serif;}
+  .chat-input-row input:focus{outline:none; border-color:var(--blue);}
+  .chat-input-row button{width:44px; height:44px; border-radius:9px; background:var(--blue); border:none; color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+
+  .profile-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .field{margin-bottom:0;}
+  .field label{display:block; font-size:12px; color:var(--ink-soft); font-weight:600; margin-bottom:6px;}
+  .field input{width:100%; padding:12px 13px; border:1.5px solid var(--line-strong); border-radius:8px; font-size:14px; font-family:'Inter',sans-serif; background:var(--paper-2);}
+  .field input:focus{outline:none; border-color:var(--blue); background:var(--paper);}
+
+  .toast{position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(8px); background:var(--ink); color:#fff; padding:12px 20px; border-radius:10px; font-size:13px; font-weight:500; opacity:0; pointer-events:none; transition:all 0.25s ease; z-index:100; box-shadow:0 12px 28px rgba(0,0,0,0.2);}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  @media (max-width:860px){
+    .sidebar{transform:translateX(-100%);}
+    .sidebar.open{transform:translateX(0);}
+    .main{margin-left:0;}
+    .hamburger{display:flex;}
+    .content{padding:20px 16px 60px;}
+    .kv-grid, .mini-grid, .profile-grid{grid-template-columns:1fr 1fr;}
+    .topbar{padding:14px 16px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="sb-overlay" id="sbOverlay"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-brand">
+      <span class="mark">DQ</span>
+      <span class="txt">Dastaq IQ<small>Client Portal</small></span>
+    </div>
+    <nav>
+      <button class="nav-item active" data-view="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        Dashboard
+      </button>
+      <button class="nav-item" data-view="campaigns">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h13l3 4-3 4H4V4z"/><path d="M4 12v8"/></svg>
+        My Campaigns
+      </button>
+      <button class="nav-item" data-view="map">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3L3 6v15l6-3 6 3 6-3V3l-6 3-6-3z"/><path d="M9 3v15M15 6v15"/></svg>
+        Coverage Map
+      </button>
+      <button class="nav-item" data-view="proof">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>
+        GPS Tracking
+      </button>
+      <button class="nav-item" data-view="reports">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="6" width="3" height="12"/><rect x="17" y="9" width="3" height="9"/></svg>
+        Reports
+      </button>
+      <button class="nav-item" data-view="messages">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>
+        Messages
+      </button>
+      <button class="nav-item" data-view="profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+        Profile
+      </button>
+    </nav>
+    <div class="sb-foot">Signed in as<br><strong style="color:rgba(255,255,255,0.75);">Azam Real Estate</strong></div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <button class="hamburger" id="hamburgerBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div>
+          <h1 id="viewTitle">Dashboard</h1>
+          <div class="sub">DHA Phase 5 — Launch Campaign</div>
+        </div>
+      </div>
+      <div class="top-right">
+        <div class="bell-wrap">
+          <button class="bell-btn" id="bellBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+            <span class="bell-dot"></span>
+          </button>
+          <div class="notif-panel" id="notifPanel"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ===== DASHBOARD / OVERVIEW ===== -->
+      <div class="view active" id="view-dashboard">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-head-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+              <span class="title">Campaign Overview</span>
+            </div>
+            <span class="status-badge status-inprogress"><span class="d" style="background:var(--orange);"></span>In Progress</span>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-top">
+              <div class="progress-num">7,500 <small>/ 10,000 flyers</small></div>
+              <div class="progress-pct">75%</div>
+            </div>
+            <div class="progress-bar"><div class="fill" style="width:75%;"></div></div>
+          </div>
+          <div class="kv-grid">
+            <div class="kv"><div class="kvv">Jul 10, 2026</div><div class="kvl">Started</div></div>
+            <div class="kv"><div class="kvv">Jul 18, 2026</div><div class="kvl">Today</div></div>
+            <div class="kv"><div class="kvv">Jul 24, 2026</div><div class="kvl">Est. completion</div></div>
+          </div>
+        </div>
+
+        <div class="mini-grid" style="margin-bottom:16px;">
+          <div class="mini-card"><div class="mlbl">Areas covered</div><div class="mval">4 / 6</div></div>
+          <div class="mini-card"><div class="mlbl">Flyers remaining</div><div class="mval">2,500</div></div>
+          <div class="mini-card"><div class="mlbl">Distribution type</div><div class="mval" style="font-size:14px;">Door-to-door</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div class="card-head-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="6" width="3" height="12"/><rect x="17" y="9" width="3" height="9"/></svg>
+            <span class="title">Daily progress</span>
+          </div></div>
+          <canvas id="dashChart" height="140"></canvas>
+        </div>
+      </div>
+
+      <!-- ===== MY CAMPAIGNS ===== -->
+      <div class="view" id="view-campaigns">
+        <div class="card">
+          <div class="card-head"><div class="card-head-left"><span class="title">DHA Phase 5 — Launch Campaign</span></div><span class="status-badge status-inprogress"><span class="d" style="background:var(--orange);"></span>In Progress</span></div>
+          <div class="progress-bar"><div class="fill" style="width:75%;"></div></div>
+          <div style="font-size:12px; color:var(--ink-soft); margin-top:8px;">7,500 / 10,000 flyers · 75% complete</div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-head-left"><span class="title">DHA Phase 6 — Pre-Launch Teaser</span></div><span class="status-badge status-pending"><span class="d" style="background:var(--ink-faint);"></span>Pending</span></div>
+          <div class="progress-bar"><div class="fill" style="width:0%;"></div></div>
+          <div style="font-size:12px; color:var(--ink-soft); margin-top:8px;">Scheduled to start Jul 26, 2026</div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-head-left"><span class="title">Gulberg Open House</span></div><span class="status-badge status-completed"><span class="d" style="background:var(--green);"></span>Completed</span></div>
+          <div class="progress-bar"><div class="fill" style="width:100%; background:linear-gradient(90deg,var(--green),#38B07E);"></div></div>
+          <div style="font-size:12px; color:var(--ink-soft); margin-top:8px;">3,000 / 3,000 flyers · Finished Jun 30, 2026</div>
+        </div>
+      </div>
+
+      <!-- ===== COVERAGE MAP ===== -->
+      <div class="view" id="view-map">
+        <div class="card">
+          <div class="card-head"><div class="card-head-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3L3 6v15l6-3 6 3 6-3V3l-6 3-6-3z"/><path d="M9 3v15M15 6v15"/></svg>
+            <span class="title">Live coverage map</span>
+          </div></div>
+          <div class="live-map-wrap"><div id="covMap"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="title">Streets &amp; blocks</span></div>
+          <div id="covAreaList"></div>
+        </div>
+      </div>
+
+      <!-- ===== GPS TRACKING (was Proof) ===== -->
+      <div class="view" id="view-proof">
+        <div class="card">
+          <div class="card-head"><div class="card-head-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>
+            <span class="title">Live distributor location</span>
+          </div></div>
+          <div class="live-map-wrap">
+            <div class="live-badge"><span class="ld"></span>Live · Sector G</div>
+            <div class="live-updated" id="liveUpdated">Updated just now</div>
+            <div id="liveMap"></div>
+          </div>
+          <div class="map-legend">
+            <div class="lg-item"><span class="lg-swatch" style="background:var(--green);"></span>Route covered</div>
+            <div class="lg-item"><span class="lg-dot" style="background:var(--orange);"></span>Distributor now</div>
+            <div class="lg-item"><span class="lg-swatch" style="background:var(--red); opacity:0.6;"></span>Remaining area</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="title">Streets &amp; areas — this campaign</span></div>
+          <div id="gpsAreaList"></div>
+        </div>
+      </div>
+
+      <!-- ===== REPORTS ===== -->
+      <div class="view" id="view-reports">
+        <div class="card">
+          <div class="card-head"><span class="title">Distribution by day</span></div>
+          <canvas id="reportChart" height="150"></canvas>
+        </div>
+        <div class="mini-grid" style="margin-bottom:16px;">
+          <div class="mini-card"><div class="mlbl">Completion</div><div class="mval">75%</div></div>
+          <div class="mini-card"><div class="mlbl">Days active</div><div class="mval">9</div></div>
+          <div class="mini-card"><div class="mlbl">Avg. / day</div><div class="mval">833</div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="title">Campaign report</span></div>
+          <p style="font-size:13px; color:var(--ink-soft); margin-bottom:4px;">Download a full summary of this campaign — coverage, dates, and delivery totals.</p>
+          <button class="btn btn-blue btn-full" id="downloadReportBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
+            Download campaign report
+          </button>
+        </div>
+      </div>
+
+      <!-- ===== TIMELINE (part of reports/overview merge) placed here for completeness ===== -->
+
+      <!-- ===== MESSAGES ===== -->
+      <div class="view" id="view-messages">
+        <div class="card">
+          <div class="card-head"><div class="card-head-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>
+            <span class="title">Your account manager</span>
+          </div></div>
+          <div class="chat-box">
+            <div class="chat-msgs" id="chatMsgs">
+              <div><div class="msg msg-them">Hi! Your DHA Phase 5 campaign is 75% delivered — Block E and Sector G are up next this week.</div><div class="msg-time">Yesterday, 5:40 PM</div></div>
+              <div style="align-self:flex-end; text-align:right;"><div class="msg msg-me">Great, thank you! Can we prioritize Sector G first?</div><div class="msg-time">Yesterday, 6:02 PM</div></div>
+              <div><div class="msg msg-them">Done — Sector G is now first in the queue.</div><div class="msg-time">Yesterday, 6:10 PM</div></div>
+            </div>
+            <div class="chat-input-row">
+              <input type="text" id="chatInput" placeholder="Type a message or request a change...">
+              <button id="chatSendBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== PROFILE ===== -->
+      <div class="view" id="view-profile">
+        <div class="card">
+          <div class="card-head"><div class="card-head-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+            <span class="title">Business profile</span>
+          </div></div>
+          <div class="profile-grid">
+            <div class="field"><label>Business name</label><input type="text" id="pfName" value="Azam Real Estate"></div>
+            <div class="field"><label>Contact person</label><input type="text" id="pfContact" placeholder="e.g. Azam Khan"></div>
+            <div class="field"><label>Phone</label><input type="text" id="pfPhone" placeholder="e.g. 0300 8039311"></div>
+            <div class="field"><label>Area / office</label><input type="text" id="pfArea" value="DHA Phase 8, Lahore"></div>
+          </div>
+          <button class="btn btn-blue" id="saveProfileBtn" style="margin-top:16px;">Save changes</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- Sample campaign data (this client's own campaign only) ----------
+const dailyData = [
+  { day: "Jul 10", flyers: 900 }, { day: "Jul 11", flyers: 1100 }, { day: "Jul 12", flyers: 850 },
+  { day: "Jul 13", flyers: 950 }, { day: "Jul 14", flyers: 1200 }, { day: "Jul 15", flyers: 700 },
+  { day: "Jul 16", flyers: 800 }, { day: "Jul 17", flyers: 1000 }, { day: "Jul 18", flyers: 0 },
+];
+
+const notifications = [
+  { text: "Campaign started", time: "Jul 10, 9:02 AM", color: "var(--blue)" },
+  { text: "25% completed — 2,500 flyers delivered", time: "Jul 12, 4:15 PM", color: "var(--orange)" },
+  { text: "50% completed — 5,000 flyers delivered", time: "Jul 15, 6:30 PM", color: "var(--orange)" },
+  { text: "75% completed — 7,500 flyers delivered", time: "Jul 17, 7:45 PM", color: "var(--orange)" },
+];
+
+const AREAS = [
+  { name: "Block C, Phase 5", status: "done" },
+  { name: "Block D, Phase 5", status: "done" },
+  { name: "Main Boulevard, Phase 5", status: "done" },
+  { name: "Sector F Commercial", status: "done" },
+  { name: "Sector G", status: "active" },
+  { name: "Block E, Phase 5", status: "pending" },
+];
+
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(window.__t); window.__t = setTimeout(()=>t.classList.remove("show"), 2200);
+}
+
+// ---------- Sidebar nav ----------
+const titles = { dashboard:"Dashboard", campaigns:"My Campaigns", map:"Coverage Map", proof:"GPS Tracking", reports:"Reports", messages:"Messages", profile:"Profile" };
+document.querySelectorAll(".nav-item").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll(".nav-item").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    const v = btn.dataset.view;
+    document.querySelectorAll(".view").forEach(el=>el.classList.remove("active"));
+    document.getElementById("view-"+v).classList.add("active");
+    document.getElementById("viewTitle").textContent = titles[v];
+    document.getElementById("sidebar").classList.remove("open");
+    document.getElementById("sbOverlay").classList.remove("open");
+    if(v==="map"){ setTimeout(initCovMap, 30); stopLiveMap(); }
+    else if(v==="proof"){ setTimeout(initLiveMap, 30); }
+    else { stopLiveMap(); }
+    if(v==="reports") setTimeout(drawReportChart, 30);
+  });
+});
+
+document.getElementById("hamburgerBtn").addEventListener("click", ()=>{
+  document.getElementById("sidebar").classList.add("open");
+  document.getElementById("sbOverlay").classList.add("open");
+});
+document.getElementById("sbOverlay").addEventListener("click", ()=>{
+  document.getElementById("sidebar").classList.remove("open");
+  document.getElementById("sbOverlay").classList.remove("open");
+});
+
+// ---------- Notifications ----------
+const notifPanel = document.getElementById("notifPanel");
+notifPanel.innerHTML = notifications.slice().reverse().map(n => `
+  <div class="notif-item"><span class="ndot" style="background:${n.color};"></span>
+    <div><div class="ntxt">${n.text}</div><div class="ntime">${n.time}</div></div>
+  </div>
+`).join("");
+document.getElementById("bellBtn").addEventListener("click", (e)=>{
+  e.stopPropagation();
+  notifPanel.classList.toggle("open");
+});
+document.addEventListener("click", ()=> notifPanel.classList.remove("open"));
+
+// ---------- Areas list (shared by Coverage Map + GPS Tracking) ----------
+function renderAreaList(containerId){
+  const el = document.getElementById(containerId);
+  if(!el) return;
+  el.innerHTML = AREAS.map(a => {
+    if(a.status === "done"){
+      return `<div class="area-item area-done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span class="a-name">${a.name}</span><span class="a-tag tag-done">Completed</span></div>`;
+    }
+    if(a.status === "active"){
+      return `<div class="area-item"><svg viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="var(--orange)"/></svg><span class="a-name">${a.name}</span><span class="a-tag" style="background:var(--orange-soft); color:var(--orange);">Distributor here now</span></div>`;
+    }
+    return `<div class="area-item area-pending"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/></svg><span class="a-name">${a.name}</span><span class="a-tag tag-pending">Remaining</span></div>`;
+  }).join("");
+}
+
+// ---------- Charts ----------
+function barChart(canvasId, data, highlightLast){
+  const canvas = document.getElementById(canvasId);
+  const ctx = canvas.getContext("2d");
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = canvas.height || 140;
+  canvas.width = w*dpr; canvas.height = h*dpr;
+  ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,w,h);
+  const max = Math.max(...data.map(d=>d.flyers), 1);
+  const gap = (w-30) / data.length;
+  const barW = gap * 0.6;
+  data.forEach((d,i)=>{
+    const x = 24 + i*gap + (gap-barW)/2;
+    const barH = (d.flyers/max) * (h-34);
+    const y = h - 22 - barH;
+    ctx.fillStyle = (highlightLast && i===data.length-1) ? "#E2831E" : "#2455C4";
+    if(d.flyers===0) ctx.fillStyle = "#EAEEF5";
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(x,y,barW,Math.max(barH,2),[3,3,0,0]); else ctx.rect(x,y,barW,barH);
+    ctx.fill();
+    ctx.fillStyle = "#5B6472"; ctx.font = "10px Inter, sans-serif"; ctx.textAlign="center";
+    ctx.fillText(d.day.replace("Jul ",""), x+barW/2, h-7);
+    if(d.flyers>0){ ctx.fillStyle="#23262B"; ctx.font="9.5px IBM Plex Mono, monospace"; ctx.fillText(d.flyers, x+barW/2, y-5); }
+  });
+}
+function drawReportChart(){ barChart("reportChart", dailyData, false); }
+function drawDashChart(){ barChart("dashChart", dailyData, true); }
+
+// ---------- Real maps (Leaflet + OpenStreetMap — free, no API key required) ----------
+// Sample coordinates around DHA Phase 5, Lahore, for demo purposes.
+const CENTER = [31.4700, 74.4165];
+const completedRoute = [
+  [31.4718,74.4128],[31.4712,74.4138],[31.4715,74.4150],[31.4708,74.4155],
+  [31.4700,74.4160],[31.4696,74.4168],[31.4691,74.4176]
+];
+const livePath = [
+  [31.4691,74.4176],[31.4687,74.4183],[31.4683,74.4190],[31.4687,74.4197],[31.4692,74.4193]
+];
+const remainingBounds = [[31.4658,74.4138],[31.4670,74.4158]]; // Block E, roughly
+
+let covMap, liveMap, liveMarker, liveIdx = 0, liveTimer = null, updatedTimer = null, secsAgo = 0;
+
+function drawLegendMap(map){
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+  L.polyline(completedRoute, { color: '#1C8A5C', weight: 4, opacity: 0.9 }).addTo(map);
+  L.rectangle(remainingBounds, { color: '#C23B3B', weight: 2, dashArray: '5,6', fillOpacity: 0.08 })
+    .addTo(map).bindPopup("Block E — remaining");
+}
+
+function initCovMap(){
+  if(covMap) { covMap.invalidateSize(); renderAreaList("covAreaList"); return; }
+  covMap = L.map('covMap', { zoomControl:false, attributionControl:false }).setView(CENTER, 15);
+  drawLegendMap(covMap);
+  L.control.zoom({ position:'bottomright' }).addTo(covMap);
+  renderAreaList("covAreaList");
+}
+
+function initLiveMap(){
+  if(liveMap){ liveMap.invalidateSize(); return; }
+  liveMap = L.map('liveMap', { zoomControl:false, attributionControl:false }).setView(livePath[0], 16);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(liveMap);
+  L.control.zoom({ position:'bottomright' }).addTo(liveMap);
+
+  L.polyline(completedRoute, { color:'#1C8A5C', weight:4, opacity:0.9 }).addTo(liveMap);
+  L.rectangle(remainingBounds, { color:'#C23B3B', weight:2, dashArray:'5,6', fillOpacity:0.08 })
+    .addTo(liveMap).bindPopup("Block E — remaining");
+
+  const liveIcon = L.divIcon({
+    className:'', html:'<div style="width:16px;height:16px;border-radius:50%;background:#E2831E;border:3px solid #fff;box-shadow:0 0 0 5px rgba(226,131,30,0.28), 0 2px 6px rgba(0,0,0,0.25);"></div>',
+    iconSize:[16,16], iconAnchor:[8,8]
+  });
+  liveMarker = L.marker(livePath[0], { icon: liveIcon }).addTo(liveMap).bindPopup("Distributor — Sector G");
+
+  liveIdx = 0; secsAgo = 0;
+  clearInterval(liveTimer); clearInterval(updatedTimer);
+  liveTimer = setInterval(()=>{
+    liveIdx = (liveIdx + 1) % livePath.length;
+    liveMarker.setLatLng(livePath[liveIdx]);
+    liveMap.panTo(livePath[liveIdx], { animate:true });
+    secsAgo = 0;
+  }, 3000);
+  updatedTimer = setInterval(()=>{
+    secsAgo++;
+    document.getElementById("liveUpdated").textContent = secsAgo < 2 ? "Updated just now" : `Updated ${secsAgo}s ago`;
+  }, 1000);
+
+  renderAreaList("gpsAreaList");
+}
+
+function stopLiveMap(){
+  clearInterval(liveTimer); clearInterval(updatedTimer);
+}
+
+// ---------- Report download ----------
+document.getElementById("downloadReportBtn").addEventListener("click", ()=>{
+  const lines = [
+    "DASTAQ IQ — CAMPAIGN REPORT",
+    "============================",
+    "Client: Azam Real Estate",
+    "Campaign: DHA Phase 5 — Launch Campaign",
+    "Status: In Progress",
+    "",
+    "Flyers ordered: 10,000",
+    "Flyers distributed: 7,500 (75%)",
+    "Flyers remaining: 2,500",
+    "Distribution type: Door-to-door",
+    "",
+    "Started: Jul 10, 2026",
+    "Estimated completion: Jul 24, 2026",
+    "",
+    "Areas completed: Block C, Block D, Main Boulevard, Sector F Commercial",
+    "Areas remaining: Block E, Sector G",
+    "",
+    "Daily distribution:",
+    ...dailyData.map(d => `  ${d.day}: ${d.flyers} flyers`),
+  ];
+  const blob = new Blob([lines.join("\n")], { type: "text/plain" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "Dastaq-IQ-Campaign-Report.txt";
+  a.click();
+  URL.revokeObjectURL(url);
+  toast("Report downloaded");
+});
+
+// ---------- Chat ----------
+document.getElementById("chatSendBtn").addEventListener("click", sendChat);
+document.getElementById("chatInput").addEventListener("keydown", (e)=>{ if(e.key==="Enter") sendChat(); });
+function sendChat(){
+  const input = document.getElementById("chatInput");
+  const text = input.value.trim();
+  if(!text) return;
+  const msgs = document.getElementById("chatMsgs");
+  const now = new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  msgs.insertAdjacentHTML("beforeend", `<div style="align-self:flex-end; text-align:right;"><div class="msg msg-me">${text}</div><div class="msg-time">${now}</div></div>`);
+  input.value = "";
+  msgs.scrollTop = msgs.scrollHeight;
+  setTimeout(()=>{
+    msgs.insertAdjacentHTML("beforeend", `<div><div class="msg msg-them">Got it — I'll follow up on this shortly.</div><div class="msg-time">${new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</div></div>`);
+    msgs.scrollTop = msgs.scrollHeight;
+  }, 900);
+}
+
+// ---------- Profile save ----------
+document.getElementById("saveProfileBtn").addEventListener("click", ()=>{
+  toast("Profile updated");
+});
+
+drawDashChart();
+</script>
+</body>
+</html>
